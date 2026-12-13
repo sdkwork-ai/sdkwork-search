@@ -54,6 +54,11 @@
       "file": "RUST_CODE_SPEC.md",
       "path": "../sdkwork-specs/RUST_CODE_SPEC.md",
       "purpose": "Rust crate and module rules."
+    },
+    {
+      "file": "CERTIFICATE_SPEC.md",
+      "path": "../sdkwork-specs/CERTIFICATE_SPEC.md",
+      "purpose": "Certificate inventory, wildcard coverage key, issuance, renewal, and TLS serving rules."
     }
   ],
   "contracts": {
