@@ -13,6 +13,8 @@ workspace = true
 path = "src/lib.rs"
 
 [dependencies]
+sdkwork-utils-rust.workspace = true
+sdkwork-web-core.workspace = true
 sdkwork-web-contract = { workspace = true }
 sdkwork-search-provider-spi = { workspace = true }
 sdkwork-search-query-service = { workspace = true }

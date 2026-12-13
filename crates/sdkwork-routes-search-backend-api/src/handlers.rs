@@ -4,7 +4,7 @@
 //! 业务规则全部位于 service 层，handler 不持有任何业务逻辑。
 
 use crate::state::SearchBackendState;
-use axum::extract::{Path, Query, State};
+use axum::extract::{Extension, Path, Query, State};
 use axum::http::StatusCode;
 use axum::Json;
 use sdkwork_search_promotion_service::domain::{
@@ -13,16 +13,60 @@ use sdkwork_search_promotion_service::domain::{
 use sdkwork_search_provider_spi::{
     DeleteDocument, IndexDocument, IndexDocumentBatch, SearchProviderContext,
 };
+use sdkwork_search_provider_spi::context::SearchDataScope;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
 /// handler 统一返回类型：成功为 JSON body，失败为 (状态码, JSON error body)。
 type HandlerResult = Result<Json<Value>, (StatusCode, Json<Value>)>;
 
-/// TODO: 从 web-framework WebRequestContext 中间件提取租户/用户上下文。
-/// 当前阶段使用默认上下文，待 web-framework 集成完成后替换为中间件注入的 context。
-fn provider_context() -> SearchProviderContext {
-    SearchProviderContext::default()
+fn provider_context(
+    context: Option<&sdkwork_web_core::WebRequestContext>,
+) -> Result<SearchProviderContext, (StatusCode, Json<Value>)> {
+    let unauthorized = |message: &str| {
+        (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": message })),
+        )
+    };
+    let context = context.ok_or_else(|| unauthorized("authenticated request context is required"))?;
+    let principal = context
+        .principal
+        .as_ref()
+        .ok_or_else(|| unauthorized("authenticated principal is required"))?;
+    let tenant_id: i64 = principal
+        .tenant_id()
+        .trim()
+        .parse()
+        .ok()
+        .filter(|value| *value > 0)
+        .ok_or_else(|| unauthorized("tenant scope is not numeric"))?;
+    // Canonical numeric organization scope: string-plane enterprise ids
+    // (`iamorg-<uuid>`) project deterministically to their own scope.
+    let organization_id = sdkwork_utils_rust::organization_scope_id(principal.organization_id())
+        .and_then(|value| i64::try_from(value).ok())
+        .unwrap_or(0);
+    let user_id = principal
+        .user_id()
+        .trim()
+        .parse::<i64>()
+        .ok()
+        .filter(|value| *value > 0);
+    Ok(SearchProviderContext::builder()
+        .tenant_id(tenant_id)
+        .organization_id(organization_id)
+        .user_id(user_id)
+        .app_id(principal.app_id().to_string())
+        .session_id(principal.session_id().unwrap_or_default().to_string())
+        .request_id(context.request_id.0.clone())
+        .trace_id(context.trace_id.clone().unwrap_or_default())
+        .data_scope(if organization_id != 0 {
+            SearchDataScope::Organization
+        } else {
+            SearchDataScope::Tenant
+        })
+        .permissions(principal.scopes.permission_scope.clone())
+        .build())
 }
 
 /// 将 service 错误映射为 HTTP 500 响应，body 为 `{"error": message}`。
@@ -39,8 +83,11 @@ fn ok_json<T: serde::Serialize>(value: T) -> Json<Value> {
 }
 
 /// `GET /backend/v3/api/search/indexes` — 列出当前租户的所有索引 key。
-pub(crate) async fn list_indexes(State(state): State<SearchBackendState>) -> HandlerResult {
-    let ctx = provider_context();
+pub(crate) async fn list_indexes(
+    State(state): State<SearchBackendState>,
+    context: Option<Extension<sdkwork_web_core::WebRequestContext>>,
+) -> HandlerResult {
+    let ctx = provider_context(context.as_deref())?;
     let indexes = state
         .indexing_service
         .list_indexes(&ctx)
@@ -59,9 +106,11 @@ pub(crate) struct CreateIndexBody {
 
 pub(crate) async fn create_index(
     State(state): State<SearchBackendState>,
+    context: Option<Extension<sdkwork_web_core::WebRequestContext>>,
+
     Json(body): Json<CreateIndexBody>,
 ) -> HandlerResult {
-    let ctx = provider_context();
+    let ctx = provider_context(context.as_deref())?;
     state
         .indexing_service
         .create_index(&ctx, &body.index_key, &body.schema)
@@ -73,9 +122,11 @@ pub(crate) async fn create_index(
 /// `DELETE /backend/v3/api/search/indexes/{index_key}` — 删除索引。
 pub(crate) async fn delete_index(
     State(state): State<SearchBackendState>,
+    context: Option<Extension<sdkwork_web_core::WebRequestContext>>,
+
     Path(index_key): Path<String>,
 ) -> HandlerResult {
-    let ctx = provider_context();
+    let ctx = provider_context(context.as_deref())?;
     state
         .indexing_service
         .drop_index(&ctx, &index_key)
@@ -96,10 +147,12 @@ pub(crate) struct UpdateIndexBody {
 
 pub(crate) async fn update_index(
     State(state): State<SearchBackendState>,
+    context: Option<Extension<sdkwork_web_core::WebRequestContext>>,
+
     Path(index_key): Path<String>,
     Json(body): Json<UpdateIndexBody>,
 ) -> HandlerResult {
-    let ctx = provider_context();
+    let ctx = provider_context(context.as_deref())?;
     let updated = state
         .indexing_service
         .update_index(
@@ -124,10 +177,12 @@ pub(crate) struct RebuildIndexBody {
 
 pub(crate) async fn rebuild_index(
     State(state): State<SearchBackendState>,
+    context: Option<Extension<sdkwork_web_core::WebRequestContext>>,
+
     Path(index_key): Path<String>,
     Json(body): Json<RebuildIndexBody>,
 ) -> HandlerResult {
-    let ctx = provider_context();
+    let ctx = provider_context(context.as_deref())?;
     let job_uuid = state
         .indexing_service
         .rebuild_index(&ctx, &index_key, &body.schema)
@@ -176,9 +231,11 @@ pub(crate) struct ListDocumentsParams {
 
 pub(crate) async fn list_documents(
     State(state): State<SearchBackendState>,
+    context: Option<Extension<sdkwork_web_core::WebRequestContext>>,
+
     Query(params): Query<ListDocumentsParams>,
 ) -> HandlerResult {
-    let ctx = provider_context();
+    let ctx = provider_context(context.as_deref())?;
     let page = params.page.unwrap_or(1);
     let page_size = params.page_size.unwrap_or(20);
     let docs = state
@@ -208,10 +265,12 @@ pub(crate) struct DeleteDocumentParams {
 
 pub(crate) async fn delete_document(
     State(state): State<SearchBackendState>,
+    context: Option<Extension<sdkwork_web_core::WebRequestContext>>,
+
     Path(document_id): Path<String>,
     Query(params): Query<DeleteDocumentParams>,
 ) -> HandlerResult {
-    let ctx = provider_context();
+    let ctx = provider_context(context.as_deref())?;
     let doc = DeleteDocument {
         index_key: params.index_key,
         document_id,
@@ -227,9 +286,11 @@ pub(crate) async fn delete_document(
 /// `POST /backend/v3/api/search/documents/index` — 索引单个文档。
 pub(crate) async fn index_document(
     State(state): State<SearchBackendState>,
+    context: Option<Extension<sdkwork_web_core::WebRequestContext>>,
+
     Json(body): Json<IndexDocument>,
 ) -> HandlerResult {
-    let ctx = provider_context();
+    let ctx = provider_context(context.as_deref())?;
     state
         .indexing_service
         .index_document(&ctx, body)
@@ -241,9 +302,11 @@ pub(crate) async fn index_document(
 /// `POST /backend/v3/api/search/documents/batch` — 批量索引文档。
 pub(crate) async fn batch_index_documents(
     State(state): State<SearchBackendState>,
+    context: Option<Extension<sdkwork_web_core::WebRequestContext>>,
+
     Json(body): Json<IndexDocumentBatch>,
 ) -> HandlerResult {
-    let ctx = provider_context();
+    let ctx = provider_context(context.as_deref())?;
     let result = state
         .indexing_service
         .index_batch(&ctx, body)
@@ -255,8 +318,10 @@ pub(crate) async fn batch_index_documents(
 /// `GET /backend/v3/api/search/recommendations/strategies` — 列出支持的推荐策略。
 pub(crate) async fn list_recommendation_strategies(
     State(state): State<SearchBackendState>,
+    context: Option<Extension<sdkwork_web_core::WebRequestContext>>,
+
 ) -> HandlerResult {
-    let ctx = provider_context();
+    let ctx = provider_context(context.as_deref())?;
     let strategies = state
         .recommendation_service
         .list_strategies(&ctx)
@@ -277,9 +342,11 @@ pub(crate) struct ListPromotionsParams {
 
 pub(crate) async fn list_promotions(
     State(state): State<SearchBackendState>,
+    context: Option<Extension<sdkwork_web_core::WebRequestContext>>,
+
     Query(params): Query<ListPromotionsParams>,
 ) -> HandlerResult {
-    let ctx = provider_context();
+    let ctx = provider_context(context.as_deref())?;
     let promotions = state
         .promotion_service
         .list_promotions(&ctx, &params.index_key, params.placement)
@@ -293,9 +360,11 @@ pub(crate) async fn list_promotions(
 /// `POST /backend/v3/api/search/promotions` — 创建 promotion。
 pub(crate) async fn create_promotion(
     State(state): State<SearchBackendState>,
+    context: Option<Extension<sdkwork_web_core::WebRequestContext>>,
+
     Json(body): Json<CreatePromotionInput>,
 ) -> HandlerResult {
-    let ctx = provider_context();
+    let ctx = provider_context(context.as_deref())?;
     let promotion = state
         .promotion_service
         .create_promotion(&ctx, &body)
@@ -307,10 +376,12 @@ pub(crate) async fn create_promotion(
 /// `PATCH /backend/v3/api/search/promotions/{promotion_id}` — 更新 promotion。
 pub(crate) async fn update_promotion(
     State(state): State<SearchBackendState>,
+    context: Option<Extension<sdkwork_web_core::WebRequestContext>>,
+
     Path(promotion_id): Path<String>,
     Json(body): Json<UpdatePromotionInput>,
 ) -> HandlerResult {
-    let ctx = provider_context();
+    let ctx = provider_context(context.as_deref())?;
     let promotion = state
         .promotion_service
         .update_promotion(&ctx, &promotion_id, &body)
@@ -322,9 +393,11 @@ pub(crate) async fn update_promotion(
 /// `DELETE /backend/v3/api/search/promotions/{promotion_id}` — 删除 promotion。
 pub(crate) async fn delete_promotion(
     State(state): State<SearchBackendState>,
+    context: Option<Extension<sdkwork_web_core::WebRequestContext>>,
+
     Path(promotion_id): Path<String>,
 ) -> HandlerResult {
-    let ctx = provider_context();
+    let ctx = provider_context(context.as_deref())?;
     state
         .promotion_service
         .delete_promotion(&ctx, &promotion_id)

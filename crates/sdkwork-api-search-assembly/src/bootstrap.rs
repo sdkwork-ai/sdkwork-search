@@ -396,6 +396,42 @@ struct ParsedUploadForm {
     bytes: Option<Vec<u8>>,
 }
 
+fn upload_scope_from_context(
+    context: Option<&sdkwork_web_core::WebRequestContext>,
+) -> Option<sdkwork_search_provider_spi::SearchProviderContext> {
+    let context = context?;
+    let principal = context.principal.as_ref()?;
+    let tenant_id: i64 = principal.tenant_id().trim().parse().ok().filter(|v| *v > 0)?;
+    let organization_id = sdkwork_utils_rust::organization_scope_id(principal.organization_id())
+        .and_then(|value| i64::try_from(value).ok())
+        .unwrap_or(0);
+    let user_id = principal
+        .user_id()
+        .trim()
+        .parse::<i64>()
+        .ok()
+        .filter(|value| *value > 0);
+    Some(
+        sdkwork_search_provider_spi::SearchProviderContext::builder()
+            .tenant_id(tenant_id)
+            .organization_id(organization_id)
+            .user_id(user_id)
+            .app_id(principal.app_id().to_string())
+            .session_id(principal.session_id().unwrap_or_default().to_string())
+            .request_id(context.request_id.0.clone())
+            .trace_id(context.trace_id.clone().unwrap_or_default())
+            .data_scope(
+                if organization_id != 0 {
+                    sdkwork_search_provider_spi::context::SearchDataScope::Organization
+                } else {
+                    sdkwork_search_provider_spi::context::SearchDataScope::Tenant
+                },
+            )
+            .permissions(principal.scopes.permission_scope.clone())
+            .build(),
+    )
+}
+
 /// 处理 `/backend/search/documents/upload` 文档直传请求。
 ///
 /// multipart 表单字段：
@@ -406,8 +442,18 @@ struct ParsedUploadForm {
 /// - `file`：文件字段（必填，携带文件名与 content_type）
 async fn upload_document(
     Extension(indexing_service): Extension<Arc<IndexingService>>,
+    context: Option<Extension<sdkwork_web_core::WebRequestContext>>,
     mut multipart: Multipart,
 ) -> Response {
+    // Tenant/organization scope comes from the authenticated principal
+    // only; multipart tenant fields are never trusted to widen it.
+    let Some(ctx) = upload_scope_from_context(context.as_deref()) else {
+        return (
+            axum::http::StatusCode::UNAUTHORIZED,
+            "authenticated request context is required".to_string(),
+        )
+            .into_response();
+    };
     let parsed = match parse_upload_form(&mut multipart).await {
         Ok(parsed) => parsed,
         Err(message) => {
@@ -453,10 +499,7 @@ async fn upload_document(
         .clone()
         .unwrap_or_else(|| "application/octet-stream".to_string());
 
-    let ctx: SearchProviderContext = SearchProviderContextBuilder::default()
-        .tenant_id(parsed.tenant_id.unwrap_or(0))
-        .organization_id(parsed.organization_id.unwrap_or(0))
-        .build();
+    let ctx: SearchProviderContext = ctx;
 
     let request = UploadDocumentRequest {
         file_name: &file_name,
