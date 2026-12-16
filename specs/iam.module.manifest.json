@@ -8,132 +8,313 @@
       {
         "code": "search.ab_experiments.read",
         "description": "Permission search.ab_experiments.read",
-        "source": "openapi"
+        "source": "openapi",
+        "group": "search.search_ab_experiments"
       },
       {
         "code": "search.ab_experiments.write",
         "description": "Permission search.ab_experiments.write",
-        "source": "openapi"
+        "source": "openapi",
+        "group": "search.search_ab_experiments"
       },
       {
         "code": "search.analytics.read",
         "description": "Permission search.analytics.read",
-        "source": "openapi"
+        "source": "openapi",
+        "group": "search.search_analytics"
       },
       {
         "code": "search.documents.write",
         "description": "Permission search.documents.write",
-        "source": "openapi"
+        "source": "openapi",
+        "group": "search.search_documents"
       },
       {
         "code": "search.embedding_jobs.read",
         "description": "Permission search.embedding_jobs.read",
-        "source": "openapi"
+        "source": "openapi",
+        "group": "search.search_embedding_jobs"
       },
       {
         "code": "search.embedding_jobs.write",
         "description": "Permission search.embedding_jobs.write",
-        "source": "openapi"
+        "source": "openapi",
+        "group": "search.search_embedding_jobs"
       },
       {
         "code": "search.events.create",
         "description": "Permission search.events.create",
-        "source": "openapi"
+        "source": "openapi",
+        "group": "search.search_events"
       },
       {
         "code": "search.indexes.read",
         "description": "Permission search.indexes.read",
-        "source": "openapi"
+        "source": "openapi",
+        "group": "search.search_indexes"
       },
       {
         "code": "search.indexes.write",
         "description": "Permission search.indexes.write",
-        "source": "openapi"
+        "source": "openapi",
+        "group": "search.search_indexes"
       },
       {
         "code": "search.jobs.write",
         "description": "Permission search.jobs.write",
-        "source": "openapi"
+        "source": "openapi",
+        "group": "search.search_jobs"
       },
       {
         "code": "search.promotions.create",
         "description": "Permission search.promotions.create",
-        "source": "openapi"
+        "source": "openapi",
+        "group": "search.search_promotions"
       },
       {
         "code": "search.promotions.read",
         "description": "Permission search.promotions.read",
-        "source": "openapi"
+        "source": "openapi",
+        "group": "search.search_promotions"
       },
       {
         "code": "search.promotions.write",
         "description": "Permission search.promotions.write",
-        "source": "openapi"
+        "source": "openapi",
+        "group": "search.search_promotions"
       },
       {
         "code": "search.providers.read",
         "description": "Permission search.providers.read",
-        "source": "openapi"
+        "source": "openapi",
+        "group": "search.search_providers"
       },
       {
         "code": "search.providers.write",
         "description": "Permission search.providers.write",
-        "source": "openapi"
+        "source": "openapi",
+        "group": "search.search_providers"
       },
       {
         "code": "search.queries.create",
         "description": "Permission search.queries.create",
-        "source": "openapi"
+        "source": "openapi",
+        "group": "search.search_queries"
       },
       {
         "code": "search.ranking_profiles.read",
         "description": "Permission search.ranking_profiles.read",
-        "source": "openapi"
+        "source": "openapi",
+        "group": "search.search_ranking_profiles"
       },
       {
         "code": "search.ranking_profiles.write",
         "description": "Permission search.ranking_profiles.write",
-        "source": "openapi"
+        "source": "openapi",
+        "group": "search.search_ranking_profiles"
       },
       {
         "code": "search.recent_queries.read",
         "description": "Permission search.recent_queries.read",
-        "source": "openapi"
+        "source": "openapi",
+        "group": "search.search_recent_queries"
       },
       {
         "code": "search.recommendation_strategies.read",
         "description": "Permission search.recommendation_strategies.read",
-        "source": "openapi"
+        "source": "openapi",
+        "group": "search.search_recommendation_strategies"
       },
       {
         "code": "search.recommendation_strategies.write",
         "description": "Permission search.recommendation_strategies.write",
-        "source": "openapi"
+        "source": "openapi",
+        "group": "search.search_recommendation_strategies"
       },
       {
         "code": "search.recommendations.create",
         "description": "Permission search.recommendations.create",
-        "source": "openapi"
+        "source": "openapi",
+        "group": "search.search_recommendations"
       },
       {
         "code": "search.semantic_queries.create",
         "description": "Permission search.semantic_queries.create",
-        "source": "openapi"
+        "source": "openapi",
+        "group": "search.search_semantic_queries"
       },
       {
         "code": "search.suggestions.read",
         "description": "Permission search.suggestions.read",
-        "source": "openapi"
+        "source": "openapi",
+        "group": "search.search_suggestions"
       },
       {
         "code": "search.synonyms.read",
         "description": "Permission search.synonyms.read",
-        "source": "openapi"
+        "source": "openapi",
+        "group": "search.search_synonyms"
       },
       {
         "code": "search.synonyms.write",
         "description": "Permission search.synonyms.write",
-        "source": "openapi"
+        "source": "openapi",
+        "group": "search.search_synonyms"
+      }
+    ],
+    "groups": [
+      {
+        "code": "search.search_ab_experiments",
+        "name": "Ab Experiments",
+        "description": "Permission bundle owned by search for ab_experiments",
+        "kind": "feature",
+        "status": "active",
+        "since": "1.0.0",
+        "replacementGroup": null
+      },
+      {
+        "code": "search.search_analytics",
+        "name": "Analytics",
+        "description": "Permission bundle owned by search for analytics",
+        "kind": "feature",
+        "status": "active",
+        "since": "1.0.0",
+        "replacementGroup": null
+      },
+      {
+        "code": "search.search_documents",
+        "name": "Documents",
+        "description": "Permission bundle owned by search for documents",
+        "kind": "feature",
+        "status": "active",
+        "since": "1.0.0",
+        "replacementGroup": null
+      },
+      {
+        "code": "search.search_embedding_jobs",
+        "name": "Embedding Jobs",
+        "description": "Permission bundle owned by search for embedding_jobs",
+        "kind": "feature",
+        "status": "active",
+        "since": "1.0.0",
+        "replacementGroup": null
+      },
+      {
+        "code": "search.search_events",
+        "name": "Events",
+        "description": "Permission bundle owned by search for events",
+        "kind": "feature",
+        "status": "active",
+        "since": "1.0.0",
+        "replacementGroup": null
+      },
+      {
+        "code": "search.search_indexes",
+        "name": "Indexes",
+        "description": "Permission bundle owned by search for indexes",
+        "kind": "feature",
+        "status": "active",
+        "since": "1.0.0",
+        "replacementGroup": null
+      },
+      {
+        "code": "search.search_jobs",
+        "name": "Jobs",
+        "description": "Permission bundle owned by search for jobs",
+        "kind": "feature",
+        "status": "active",
+        "since": "1.0.0",
+        "replacementGroup": null
+      },
+      {
+        "code": "search.search_promotions",
+        "name": "Promotions",
+        "description": "Permission bundle owned by search for promotions",
+        "kind": "feature",
+        "status": "active",
+        "since": "1.0.0",
+        "replacementGroup": null
+      },
+      {
+        "code": "search.search_providers",
+        "name": "Providers",
+        "description": "Permission bundle owned by search for providers",
+        "kind": "feature",
+        "status": "active",
+        "since": "1.0.0",
+        "replacementGroup": null
+      },
+      {
+        "code": "search.search_queries",
+        "name": "Queries",
+        "description": "Permission bundle owned by search for queries",
+        "kind": "feature",
+        "status": "active",
+        "since": "1.0.0",
+        "replacementGroup": null
+      },
+      {
+        "code": "search.search_ranking_profiles",
+        "name": "Ranking Profiles",
+        "description": "Permission bundle owned by search for ranking_profiles",
+        "kind": "feature",
+        "status": "active",
+        "since": "1.0.0",
+        "replacementGroup": null
+      },
+      {
+        "code": "search.search_recent_queries",
+        "name": "Recent Queries",
+        "description": "Permission bundle owned by search for recent_queries",
+        "kind": "feature",
+        "status": "active",
+        "since": "1.0.0",
+        "replacementGroup": null
+      },
+      {
+        "code": "search.search_recommendation_strategies",
+        "name": "Recommendation Strategies",
+        "description": "Permission bundle owned by search for recommendation_strategies",
+        "kind": "feature",
+        "status": "active",
+        "since": "1.0.0",
+        "replacementGroup": null
+      },
+      {
+        "code": "search.search_recommendations",
+        "name": "Recommendations",
+        "description": "Permission bundle owned by search for recommendations",
+        "kind": "feature",
+        "status": "active",
+        "since": "1.0.0",
+        "replacementGroup": null
+      },
+      {
+        "code": "search.search_semantic_queries",
+        "name": "Semantic Queries",
+        "description": "Permission bundle owned by search for semantic_queries",
+        "kind": "feature",
+        "status": "active",
+        "since": "1.0.0",
+        "replacementGroup": null
+      },
+      {
+        "code": "search.search_suggestions",
+        "name": "Suggestions",
+        "description": "Permission bundle owned by search for suggestions",
+        "kind": "feature",
+        "status": "active",
+        "since": "1.0.0",
+        "replacementGroup": null
+      },
+      {
+        "code": "search.search_synonyms",
+        "name": "Synonyms",
+        "description": "Permission bundle owned by search for synonyms",
+        "kind": "feature",
+        "status": "active",
+        "since": "1.0.0",
+        "replacementGroup": null
       }
     ]
   },
