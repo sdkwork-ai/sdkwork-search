@@ -140,8 +140,8 @@ impl SearchProvider for PostgresqlSearchProvider {
         query: &SearchQuery,
     ) -> SearchProviderResult<SearchResponse> {
         let start = std::time::Instant::now();
-        let offset = ((query.page.max(1) - 1) * query.page_size.max(1)) as i64;
-        let limit = query.page_size.max(1) as i64;
+        let offset = (i64::from(query.page.max(1)) - 1).saturating_mul(i64::from(query.page_size.max(1)));
+        let limit = i64::from(query.page_size.max(1));
 
         // --- Build dynamic WHERE clause ---
         let mut where_parts: Vec<String> = vec![
@@ -164,16 +164,23 @@ impl SearchProvider for PostgresqlSearchProvider {
             next_param += 1;
         }
 
-        // Structured filters: payload_json->>'key' IN ($v1, $v2, ...)
-        for (key, values) in &query.filters {
+        // Structured filters: payload_json->>'key' IN ($v1, $v2, ...).
+        // Build predicates and bind values from one deterministic key order so
+        // prepared statements and query plans stay stable across processes.
+        let mut filter_keys: Vec<&String> = query.filters.keys().collect();
+        filter_keys.sort();
+        let mut filter_bind_values: Vec<String> = Vec::new();
+        for key in filter_keys {
+            let values = &query.filters[key];
             if !is_safe_identifier(key) || values.is_empty() {
                 continue;
             }
             let placeholders: Vec<String> = values
                 .iter()
-                .map(|_| {
+                .map(|value| {
                     let p = format!("${next_param}");
                     next_param += 1;
+                    filter_bind_values.push(value.clone());
                     p
                 })
                 .collect();
@@ -189,9 +196,9 @@ impl SearchProvider for PostgresqlSearchProvider {
         // --- Build ORDER BY ---
         let order_clause = if query.sort.is_empty() {
             if has_query {
-                "ORDER BY rank DESC".to_string()
+                "ORDER BY rank DESC, id DESC".to_string()
             } else {
-                "ORDER BY updated_at DESC".to_string()
+                "ORDER BY updated_at DESC, id DESC".to_string()
             }
         } else {
             let sort_parts: Vec<String> = query
@@ -208,34 +215,38 @@ impl SearchProvider for PostgresqlSearchProvider {
                 })
                 .collect();
             if sort_parts.is_empty() {
-                "ORDER BY updated_at DESC".to_string()
+                "ORDER BY updated_at DESC, id DESC".to_string()
             } else {
-                format!("ORDER BY {}", sort_parts.join(", "))
+                format!("ORDER BY {}, id DESC", sort_parts.join(", "))
             }
         };
 
-        // --- Build SELECT with highlight + total count ---
-        let highlight_select = if let Some(hl) = &query.highlight {
-            let fields: Vec<&str> = hl.fields.iter().map(|s| s.as_str()).collect();
-            let headline_exprs: Vec<String> = fields
-                .iter()
-                .filter(|f| is_safe_identifier(f))
-                .map(|field| {
-                    format!(
-                        "ts_headline('pg_catalog.english', {field}, \
-                         websearch_to_tsquery('pg_catalog.english', $4), \
-                         'StartSel={pre}, StopSel={post}, MaxWords={max_words}') AS hl_{field}",
-                        field = field,
-                        pre = hl.pre_tag.as_deref().unwrap_or("<em>"),
-                        post = hl.post_tag.as_deref().unwrap_or("</em>"),
-                        max_words = hl.fragment_size.unwrap_or(100)
-                    )
-                })
-                .collect();
-            if headline_exprs.is_empty() {
-                String::new()
+        // --- Build SELECT with highlight (the total count runs separately) ---
+        let highlight_select = if has_query {
+            if let Some(hl) = &query.highlight {
+                let fields: Vec<&str> = hl.fields.iter().map(|s| s.as_str()).collect();
+                let headline_exprs: Vec<String> = fields
+                    .iter()
+                    .filter(|f| is_safe_identifier(f))
+                    .map(|field| {
+                        format!(
+                            "ts_headline('pg_catalog.english', {field}, \
+                             websearch_to_tsquery('pg_catalog.english', $4), \
+                             'StartSel={pre}, StopSel={post}, MaxWords={max_words}') AS hl_{field}",
+                            field = field,
+                            pre = hl.pre_tag.as_deref().unwrap_or("<em>"),
+                            post = hl.post_tag.as_deref().unwrap_or("</em>"),
+                            max_words = hl.fragment_size.unwrap_or(100)
+                        )
+                    })
+                    .collect();
+                if headline_exprs.is_empty() {
+                    String::new()
+                } else {
+                    format!(", {}", headline_exprs.join(", "))
+                }
             } else {
-                format!(", {}", headline_exprs.join(", "))
+                String::new()
             }
         } else {
             String::new()
@@ -247,10 +258,32 @@ impl SearchProvider for PostgresqlSearchProvider {
             "0.0::float8 AS rank"
         };
 
+        // Resolve the exact total before the page query. A `COUNT(*) OVER()`
+        // window would keep ranking/highlighting every matching row (and make
+        // the total disappear on pages past the end); the standalone count can
+        // use the same scoped indexes without evaluating rank/highlight.
+        let count_sql = format!("SELECT COUNT(*) FROM search_document WHERE {where_clause}");
+        let mut count_query = sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(count_sql))
+            .bind(ctx.tenant_id)
+            .bind(ctx.organization_id)
+            .bind(&query.index_key);
+        if has_query {
+            count_query = count_query.bind(&query.query_text);
+        }
+        for value in &filter_bind_values {
+            count_query = count_query.bind(value);
+        }
+        let total = count_query
+            .fetch_one(&self.pool)
+            .await
+            .map_err(|e| SearchProviderError::Backend {
+                message: e.to_string(),
+            })?
+            .max(0) as u64;
+
         let sql = format!(
             r#"SELECT document_id, title, payload_json,
-                      {rank_expr},
-                      COUNT(*) OVER() AS total_count
+                      {rank_expr}
                       {highlight_select}
                FROM search_document
                WHERE {where_clause}
@@ -274,10 +307,8 @@ impl SearchProvider for PostgresqlSearchProvider {
             q = q.bind(&query.query_text);
         }
 
-        for values in query.filters.values() {
-            for value in values {
-                q = q.bind(value);
-            }
+        for value in &filter_bind_values {
+            q = q.bind(value);
         }
 
         q = q.bind(limit).bind(offset);
@@ -290,7 +321,6 @@ impl SearchProvider for PostgresqlSearchProvider {
             })?;
 
         // --- Decode results ---
-        let mut total: u64 = 0;
         let mut hits: Vec<SearchHit> = Vec::with_capacity(rows.len());
 
         for row in &rows {
@@ -298,8 +328,6 @@ impl SearchProvider for PostgresqlSearchProvider {
             let title: Option<String> = row.get("title");
             let payload: serde_json::Value = row.get("payload_json");
             let rank: f64 = row.get("rank");
-            let total_count: i64 = row.get("total_count");
-            total = total_count.max(0) as u64;
 
             // Merge title into payload for client convenience
             let mut source = payload;
@@ -340,7 +368,7 @@ impl SearchProvider for PostgresqlSearchProvider {
 
         // --- Run facet queries ---
         let facets: HashMap<String, Vec<FacetBucket>> = if !query.facets.is_empty() {
-            self.compute_facets(ctx, query, &where_clause).await?
+            self.compute_facets(ctx, query).await?
         } else {
             HashMap::new()
         };
@@ -719,8 +747,47 @@ impl PostgresqlSearchProvider {
         &self,
         ctx: &SearchProviderContext,
         query: &SearchQuery,
-        base_where: &str,
     ) -> SearchProviderResult<HashMap<String, Vec<FacetBucket>>> {
+        let mut filter_keys: Vec<&String> = query.filters.keys().collect();
+        filter_keys.sort();
+        let mut filter_conditions: Vec<String> = Vec::new();
+        let mut filter_values: Vec<String> = Vec::new();
+        let mut next_param: usize = 4;
+        for key in filter_keys {
+            let values = &query.filters[key];
+            if !is_safe_identifier(key) || values.is_empty() {
+                continue;
+            }
+            let placeholders: Vec<String> = values
+                .iter()
+                .map(|value| {
+                    let placeholder = format!("${next_param}");
+                    next_param += 1;
+                    filter_values.push(value.clone());
+                    placeholder
+                })
+                .collect();
+            filter_conditions.push(format!(
+                "payload_json->>'{}' IN ({})",
+                key,
+                placeholders.join(", ")
+            ));
+        }
+
+        // Facets count all documents matching the scoped filters regardless of
+        // the free-text query. Build the predicate and bind values together so
+        // filter values stay aligned with their placeholders; the old
+        // string-replace path dropped filter binds and made filtered facets fail.
+        let facet_where = if filter_conditions.is_empty() {
+            "tenant_id = $1 AND organization_id = $2 AND index_key = $3 AND deleted_at IS NULL"
+                .to_string()
+        } else {
+            format!(
+                "tenant_id = $1 AND organization_id = $2 AND index_key = $3 AND deleted_at IS NULL AND {}",
+                filter_conditions.join(" AND ")
+            )
+        };
+
         let mut facets: HashMap<String, Vec<FacetBucket>> = HashMap::new();
 
         for field in &query.facets {
@@ -728,35 +795,28 @@ impl PostgresqlSearchProvider {
                 continue;
             }
 
-            // Build facet SQL using the same WHERE clause (minus the full-text condition
-            // which references $4). We rebuild a simplified WHERE without the query_text
-            // binding — facets should count all matching documents regardless of query text.
-            let facet_where = base_where
-                .replace(
-                    "search_vector @@ websearch_to_tsquery('pg_catalog.english', $4)",
-                    "true",
-                )
-                .replace("title % $4", "true")
-                .replace("body_text % $4", "true");
-
             let sql = format!(
-                r#"SELECT payload_json->>'{}' AS value, COUNT(*) AS count
+                r#"SELECT payload_json->>'{field}' AS value, COUNT(*) AS count
                    FROM search_document
-                   WHERE {}
-                   AND payload_json ? '{}'
-                   AND payload_json->>'{}' IS NOT NULL
-                   AND payload_json->>'{}' != ''
-                   GROUP BY payload_json->>'{}'
-                   ORDER BY count DESC
+                   WHERE {facet_where}
+                     AND payload_json ? '{field}'
+                     AND payload_json->>'{field}' IS NOT NULL
+                     AND payload_json->>'{field}' != ''
+                   GROUP BY payload_json->>'{field}'
+                   ORDER BY count DESC, value ASC
                    LIMIT 50"#,
-                field, facet_where, field, field, field, field
+                field = field,
+                facet_where = facet_where,
             );
 
-            // Rebuild bindings for facet query (only tenant/org/index)
-            let rows: Vec<(Option<String>, i64)> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+            let mut facet_query = sqlx::query_as::<_, (Option<String>, i64)>(sqlx::AssertSqlSafe(sql))
                 .bind(ctx.tenant_id)
                 .bind(ctx.organization_id)
-                .bind(&query.index_key)
+                .bind(&query.index_key);
+            for value in &filter_values {
+                facet_query = facet_query.bind(value);
+            }
+            let rows = facet_query
                 .fetch_all(&self.pool)
                 .await
                 .map_err(|e| SearchProviderError::Backend {
@@ -795,6 +855,8 @@ pub fn factory() -> SearchProviderFactory {
             sqlx::PgPool::connect_lazy(url).map_err(|e| SearchProviderError::Configuration {
                 message: format!("failed to create pg pool: {e}"),
             })?;
-        Ok(Arc::new(PostgresqlSearchProvider::new(&cfg.id, pool)) as Arc<dyn SearchProvider>)
+        let provider: Arc<dyn SearchProvider> =
+            Arc::new(PostgresqlSearchProvider::new(&cfg.id, pool));
+        Ok(provider)
     })
 }

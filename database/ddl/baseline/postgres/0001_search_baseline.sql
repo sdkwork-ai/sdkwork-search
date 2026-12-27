@@ -374,8 +374,38 @@ CREATE INDEX IF NOT EXISTS idx_search_document_capability
 CREATE INDEX IF NOT EXISTS idx_search_document_search_vector
     ON search_document USING GIN (search_vector);
 
+-- jsonb_ops supports the `?` key-existence predicates used by facet queries.
+CREATE INDEX IF NOT EXISTS idx_search_document_payload_gin
+    ON search_document USING GIN (payload_json);
+
 CREATE INDEX IF NOT EXISTS idx_search_document_title_trgm
     ON search_document USING GIN (title gin_trgm_ops);
+
+CREATE INDEX IF NOT EXISTS idx_search_document_body_trgm
+    ON search_document USING GIN (body_text gin_trgm_ops);
+
+-- Default scoped list order (updated_at DESC, id DESC) without walking
+-- soft-deleted document history.
+CREATE INDEX IF NOT EXISTS idx_search_document_scope_updated_active
+    ON search_document (tenant_id, organization_id, index_key, updated_at DESC, id DESC)
+    WHERE deleted_at IS NULL;
+
+CREATE OR REPLACE FUNCTION search_document_update_search_vector()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.search_vector :=
+        to_tsvector('pg_catalog.english',
+            coalesce(NEW.title, '') || ' ' || coalesce(NEW.body_text, ''));
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql
+SET search_path = pg_catalog;
+
+DROP TRIGGER IF EXISTS search_document_search_vector_trigger ON search_document;
+CREATE TRIGGER search_document_search_vector_trigger
+    BEFORE INSERT OR UPDATE OF title, body_text ON search_document
+    FOR EACH ROW
+    EXECUTE FUNCTION search_document_update_search_vector();
 
 CREATE INDEX IF NOT EXISTS idx_search_document_projection_index_group
     ON search_document_projection (tenant_id, organization_id, index_key, group_key, rank_weight);
