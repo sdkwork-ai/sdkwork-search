@@ -1,0 +1,183 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.sdk.capabilities",
+  "templateVersion": "1",
+  "sourceFingerprint": "sha256:32e438a57178b2e6d37e92853944c0184d47c8997da10d5bb9c49ba036fd2369",
+  "generatedBy": "sdkwork-specs/tools/sync-sdk-docs.mjs",
+  "sdkFamily": "sdkwork-search-app-sdk",
+  "sdkName": "sdkwork-search-app-sdk",
+  "title": "SDKWork Search App API",
+  "sdkOwner": "sdkwork-search",
+  "apiAuthority": "sdkwork-search-app-api",
+  "apiPrefix": "/app/v3/api",
+  "surface": "app-api",
+  "protocol": "http-openapi",
+  "authModes": [
+    "dual-token"
+  ],
+  "primaryClient": null,
+  "packageName": "@sdkwork/search-app-sdk",
+  "languages": [
+    {
+      "language": "typescript",
+      "packageName": "@sdkwork/search-app-sdk",
+      "transportPackageName": "sdkwork-search-app-sdk-generated-typescript",
+      "workspace": "sdkwork-search-app-sdk-typescript",
+      "generatedOutput": "sdkwork-search-app-sdk-typescript/generated/server-openapi",
+      "generatedReadme": "sdkwork-search-app-sdk-typescript/generated/server-openapi/README.md",
+      "install": "npm install @sdkwork/search-app-sdk",
+      "status": "materialized",
+      "version": "1.0.0"
+    }
+  ],
+  "resources": [
+    {
+      "name": "search.events",
+      "tag": "search",
+      "operations": [
+        {
+          "operationId": "events.create",
+          "callPath": "search.events.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/search/events",
+          "auth": "dual-token",
+          "summary": "Record a search or recommendation feedback event."
+        }
+      ]
+    },
+    {
+      "name": "search.indexes",
+      "tag": "search",
+      "operations": [
+        {
+          "operationId": "indexes.list",
+          "callPath": "search.indexes.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/search/indexes",
+          "auth": "dual-token",
+          "summary": "List search indexes visible to the current app principal."
+        }
+      ]
+    },
+    {
+      "name": "search.promotions",
+      "tag": "search",
+      "operations": [
+        {
+          "operationId": "promotions.create",
+          "callPath": "search.promotions.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/search/promotions",
+          "auth": "dual-token",
+          "summary": "Create a promotion delivery response for an app placement."
+        }
+      ]
+    },
+    {
+      "name": "search.queries",
+      "tag": "search",
+      "operations": [
+        {
+          "operationId": "queries.create",
+          "callPath": "search.queries.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/search/queries",
+          "auth": "dual-token",
+          "summary": "Create a search query."
+        }
+      ]
+    },
+    {
+      "name": "search.recentQueries",
+      "tag": "search",
+      "operations": [
+        {
+          "operationId": "recentQueries.list",
+          "callPath": "search.recentQueries.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/search/recent_queries",
+          "auth": "dual-token",
+          "summary": "List recent search queries for the current app principal."
+        }
+      ]
+    },
+    {
+      "name": "search.recommendations",
+      "tag": "search",
+      "operations": [
+        {
+          "operationId": "recommendations.create",
+          "callPath": "search.recommendations.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/search/recommendations",
+          "auth": "dual-token",
+          "summary": "Create an explainable recommendation response."
+        }
+      ]
+    },
+    {
+      "name": "search.semanticQueries",
+      "tag": "search",
+      "operations": [
+        {
+          "operationId": "semanticQueries.create",
+          "callPath": "search.semanticQueries.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/app/v3/api/search/semantic_queries",
+          "auth": "dual-token",
+          "summary": "Create a semantic search query with lexical fallback."
+        }
+      ]
+    },
+    {
+      "name": "search.suggestions",
+      "tag": "search",
+      "operations": [
+        {
+          "operationId": "suggestions.list",
+          "callPath": "search.suggestions.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/app/v3/api/search/suggestions",
+          "auth": "dual-token",
+          "summary": "List search suggestions for app clients."
+        }
+      ]
+    }
+  ],
+  "dependencies": [],
+  "docs": {
+    "readme": "README.md",
+    "agents": "AGENTS.md",
+    "capabilities": "sdk-capabilities.json",
+    "skill": "skills/search-app-sdk-integration/SKILL.md",
+    "repoIndex": "sdks/README.md",
+    "generatedReadmes": [
+      "sdkwork-search-app-sdk-typescript/generated/server-openapi/README.md"
+    ]
+  },
+  "regenerate": {
+    "generate": null,
+    "syncDocs": "node ../sdkwork-specs/tools/sync-sdk-docs.mjs --repo .",
+    "checkDocs": "node ../sdkwork-specs/tools/check-sdk-docs-standard.mjs --repo .",
+    "verify": []
+  },
+  "constraints": [
+    "no-raw-http-for-missing-methods",
+    "no-generated-output-edits",
+    "no-local-dto-forks",
+    "no-manual-auth-headers",
+    "no-tenant-selector-parameters",
+    "no-client-generated-trace-id",
+    "no-dependency-api-regeneration",
+    "no-backend-sdk-outside-backend-admin",
+    "no-hardcoded-credentials"
+  ]
+}

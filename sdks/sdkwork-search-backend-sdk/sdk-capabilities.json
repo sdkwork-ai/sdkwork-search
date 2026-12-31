@@ -1,0 +1,432 @@
+{
+  "schemaVersion": 1,
+  "kind": "sdkwork.sdk.capabilities",
+  "templateVersion": "1",
+  "sourceFingerprint": "sha256:edab1706311f8273a89a920a43f6ef027cb64a9962bfecbdef4f5983f4816244",
+  "generatedBy": "sdkwork-specs/tools/sync-sdk-docs.mjs",
+  "sdkFamily": "sdkwork-search-backend-sdk",
+  "sdkName": "sdkwork-search-backend-sdk",
+  "title": "SDKWork Search Backend API",
+  "sdkOwner": "sdkwork-search",
+  "apiAuthority": "sdkwork-search-backend-api",
+  "apiPrefix": "/backend/v3/api",
+  "surface": "backend-api",
+  "protocol": "http-openapi",
+  "authModes": [
+    "dual-token"
+  ],
+  "primaryClient": null,
+  "packageName": "@sdkwork/search-backend-sdk",
+  "languages": [
+    {
+      "language": "typescript",
+      "packageName": "@sdkwork/search-backend-sdk",
+      "transportPackageName": "sdkwork-search-backend-sdk-generated-typescript",
+      "workspace": "sdkwork-search-backend-sdk-typescript",
+      "generatedOutput": "sdkwork-search-backend-sdk-typescript/generated/server-openapi",
+      "generatedReadme": "sdkwork-search-backend-sdk-typescript/generated/server-openapi/README.md",
+      "install": "npm install @sdkwork/search-backend-sdk",
+      "status": "materialized",
+      "version": "1.0.0"
+    }
+  ],
+  "resources": [
+    {
+      "name": "search.abExperiments",
+      "tag": "search",
+      "operations": [
+        {
+          "operationId": "abExperiments.list",
+          "callPath": "search.abExperiments.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/search/ab_experiments",
+          "auth": "dual-token",
+          "summary": "List search A/B experiments."
+        },
+        {
+          "operationId": "abExperiments.create",
+          "callPath": "search.abExperiments.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/search/ab_experiments",
+          "auth": "dual-token",
+          "summary": "Create a search A/B experiment."
+        },
+        {
+          "operationId": "abExperiments.update",
+          "callPath": "search.abExperiments.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/search/ab_experiments/{experimentId}",
+          "auth": "dual-token",
+          "summary": "Update a search A/B experiment."
+        },
+        {
+          "operationId": "abExperiments.create",
+          "callPath": "search.abExperiments.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/search/ab_experiments/{experimentId}/assignments",
+          "auth": "dual-token",
+          "summary": "Assign a subject to a search A/B experiment variant."
+        }
+      ]
+    },
+    {
+      "name": "search.analytics.overview",
+      "tag": "search",
+      "operations": [
+        {
+          "operationId": "analytics.overview.retrieve",
+          "callPath": "search.analytics.overview.retrieve",
+          "action": "retrieve",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/search/analytics/overview",
+          "auth": "dual-token",
+          "summary": "Retrieve search analytics overview."
+        }
+      ]
+    },
+    {
+      "name": "search.documents",
+      "tag": "search",
+      "operations": [
+        {
+          "operationId": "documents.update",
+          "callPath": "search.documents.update",
+          "action": "update",
+          "httpMethod": "PUT",
+          "path": "/backend/v3/api/search/indexes/{indexId}/documents/{documentId}",
+          "auth": "dual-token",
+          "summary": "Upsert a document into a search index."
+        },
+        {
+          "operationId": "documents.delete",
+          "callPath": "search.documents.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/search/indexes/{indexId}/documents/{documentId}",
+          "auth": "dual-token",
+          "summary": "Delete a document from a search index."
+        },
+        {
+          "operationId": "documents.bulkUpsert",
+          "callPath": "search.documents.bulkUpsert",
+          "action": "bulkUpsert",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/search/indexes/{indexId}/documents/bulk_upsert",
+          "auth": "dual-token",
+          "summary": "Bulk upsert documents into a search index."
+        }
+      ]
+    },
+    {
+      "name": "search.embeddingJobs",
+      "tag": "search",
+      "operations": [
+        {
+          "operationId": "embeddingJobs.list",
+          "callPath": "search.embeddingJobs.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/search/embedding_jobs",
+          "auth": "dual-token",
+          "summary": "List semantic embedding jobs."
+        },
+        {
+          "operationId": "embeddingJobs.create",
+          "callPath": "search.embeddingJobs.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/search/embedding_jobs",
+          "auth": "dual-token",
+          "summary": "Create a semantic embedding job."
+        },
+        {
+          "operationId": "embeddingJobs.retry",
+          "callPath": "search.embeddingJobs.retry",
+          "action": "retry",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/search/embedding_jobs/{jobId}/retry",
+          "auth": "dual-token",
+          "summary": "Retry a semantic embedding job."
+        }
+      ]
+    },
+    {
+      "name": "search.indexes",
+      "tag": "search",
+      "operations": [
+        {
+          "operationId": "indexes.list",
+          "callPath": "search.indexes.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/search/indexes",
+          "auth": "dual-token",
+          "summary": "List search indexes for backend administration."
+        },
+        {
+          "operationId": "indexes.create",
+          "callPath": "search.indexes.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/search/indexes",
+          "auth": "dual-token",
+          "summary": "Create a search index."
+        },
+        {
+          "operationId": "indexes.update",
+          "callPath": "search.indexes.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/search/indexes/{indexId}",
+          "auth": "dual-token",
+          "summary": "Update a search index."
+        },
+        {
+          "operationId": "indexes.delete",
+          "callPath": "search.indexes.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/search/indexes/{indexId}",
+          "auth": "dual-token",
+          "summary": "Delete a search index."
+        }
+      ]
+    },
+    {
+      "name": "search.jobs.rebuild",
+      "tag": "search",
+      "operations": [
+        {
+          "operationId": "jobs.rebuild.rebuild",
+          "callPath": "search.jobs.rebuild.rebuild",
+          "action": "rebuild",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/search/jobs/rebuild",
+          "auth": "dual-token",
+          "summary": "Create a search index rebuild job."
+        }
+      ]
+    },
+    {
+      "name": "search.promotions",
+      "tag": "search",
+      "operations": [
+        {
+          "operationId": "promotions.list",
+          "callPath": "search.promotions.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/search/promotions",
+          "auth": "dual-token",
+          "summary": "List search promotions."
+        },
+        {
+          "operationId": "promotions.create",
+          "callPath": "search.promotions.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/search/promotions",
+          "auth": "dual-token",
+          "summary": "Create a search promotion."
+        },
+        {
+          "operationId": "promotions.update",
+          "callPath": "search.promotions.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/search/promotions/{promotionId}",
+          "auth": "dual-token",
+          "summary": "Update a search promotion."
+        },
+        {
+          "operationId": "promotions.delete",
+          "callPath": "search.promotions.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/search/promotions/{promotionId}",
+          "auth": "dual-token",
+          "summary": "Delete a search promotion."
+        }
+      ]
+    },
+    {
+      "name": "search.providers",
+      "tag": "search",
+      "operations": [
+        {
+          "operationId": "providers.list",
+          "callPath": "search.providers.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/search/providers",
+          "auth": "dual-token",
+          "summary": "List configured search providers."
+        },
+        {
+          "operationId": "providers.create",
+          "callPath": "search.providers.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/search/providers",
+          "auth": "dual-token",
+          "summary": "Create a search provider configuration."
+        },
+        {
+          "operationId": "providers.update",
+          "callPath": "search.providers.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/search/providers/{providerId}",
+          "auth": "dual-token",
+          "summary": "Update a search provider configuration."
+        }
+      ]
+    },
+    {
+      "name": "search.providers.healthChecks",
+      "tag": "search",
+      "operations": [
+        {
+          "operationId": "providers.healthChecks.create",
+          "callPath": "search.providers.healthChecks.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/search/providers/{providerId}/health_checks",
+          "auth": "dual-token",
+          "summary": "Run a search provider health check."
+        }
+      ]
+    },
+    {
+      "name": "search.rankingProfiles",
+      "tag": "search",
+      "operations": [
+        {
+          "operationId": "rankingProfiles.list",
+          "callPath": "search.rankingProfiles.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/search/ranking_profiles",
+          "auth": "dual-token",
+          "summary": "List search ranking profiles."
+        },
+        {
+          "operationId": "rankingProfiles.create",
+          "callPath": "search.rankingProfiles.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/search/ranking_profiles",
+          "auth": "dual-token",
+          "summary": "Create a search ranking profile."
+        },
+        {
+          "operationId": "rankingProfiles.update",
+          "callPath": "search.rankingProfiles.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/search/ranking_profiles/{profileId}",
+          "auth": "dual-token",
+          "summary": "Update a search ranking profile."
+        }
+      ]
+    },
+    {
+      "name": "search.recommendationStrategies",
+      "tag": "search",
+      "operations": [
+        {
+          "operationId": "recommendationStrategies.list",
+          "callPath": "search.recommendationStrategies.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/search/recommendation_strategies",
+          "auth": "dual-token",
+          "summary": "List search recommendation strategies."
+        },
+        {
+          "operationId": "recommendationStrategies.create",
+          "callPath": "search.recommendationStrategies.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/search/recommendation_strategies",
+          "auth": "dual-token",
+          "summary": "Create a search recommendation strategy."
+        },
+        {
+          "operationId": "recommendationStrategies.update",
+          "callPath": "search.recommendationStrategies.update",
+          "action": "update",
+          "httpMethod": "PATCH",
+          "path": "/backend/v3/api/search/recommendation_strategies/{strategyId}",
+          "auth": "dual-token",
+          "summary": "Update a search recommendation strategy."
+        }
+      ]
+    },
+    {
+      "name": "search.synonyms",
+      "tag": "search",
+      "operations": [
+        {
+          "operationId": "synonyms.list",
+          "callPath": "search.synonyms.list",
+          "action": "list",
+          "httpMethod": "GET",
+          "path": "/backend/v3/api/search/synonyms",
+          "auth": "dual-token",
+          "summary": "List search synonyms for backend administration."
+        },
+        {
+          "operationId": "synonyms.create",
+          "callPath": "search.synonyms.create",
+          "action": "create",
+          "httpMethod": "POST",
+          "path": "/backend/v3/api/search/synonyms",
+          "auth": "dual-token",
+          "summary": "Create a search synonym."
+        },
+        {
+          "operationId": "synonyms.delete",
+          "callPath": "search.synonyms.delete",
+          "action": "delete",
+          "httpMethod": "DELETE",
+          "path": "/backend/v3/api/search/synonyms/{synonymId}",
+          "auth": "dual-token",
+          "summary": "Delete a search synonym."
+        }
+      ]
+    }
+  ],
+  "dependencies": [],
+  "docs": {
+    "readme": "README.md",
+    "agents": "AGENTS.md",
+    "capabilities": "sdk-capabilities.json",
+    "skill": "skills/search-backend-sdk-integration/SKILL.md",
+    "repoIndex": "sdks/README.md",
+    "generatedReadmes": [
+      "sdkwork-search-backend-sdk-typescript/generated/server-openapi/README.md"
+    ]
+  },
+  "regenerate": {
+    "generate": null,
+    "syncDocs": "node ../sdkwork-specs/tools/sync-sdk-docs.mjs --repo .",
+    "checkDocs": "node ../sdkwork-specs/tools/check-sdk-docs-standard.mjs --repo .",
+    "verify": []
+  },
+  "constraints": [
+    "no-raw-http-for-missing-methods",
+    "no-generated-output-edits",
+    "no-local-dto-forks",
+    "no-manual-auth-headers",
+    "no-tenant-selector-parameters",
+    "no-client-generated-trace-id",
+    "no-dependency-api-regeneration",
+    "no-backend-sdk-outside-backend-admin",
+    "no-hardcoded-credentials"
+  ]
+}
