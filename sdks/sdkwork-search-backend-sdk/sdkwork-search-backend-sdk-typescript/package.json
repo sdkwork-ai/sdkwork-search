@@ -1,6 +1,6 @@
 {
   "name": "@sdkwork/search-backend-sdk",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "SDKWork sdkwork-search-backend-sdk composed consumer facade.",
   "type": "module",
   "private": false,
